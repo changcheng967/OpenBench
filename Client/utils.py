@@ -306,6 +306,115 @@ def download_network(server, username, password, engine, net_name, net_sha, net_
         os.remove(net_path)
         raise OpenBenchCorruptedNetworkException('Invalid SHA for %s' % (net_name))
 
+# ------------------------------------------------------------------------------------------------------------------
+# (Luminex fork) Profile-guided builds. On a Linux machine whose clang has llvm-profdata beside it, every Luminex
+# build is profile-guided: an instrumented build runs a fixed training workload (the bench, then fixed-node searches
+# with the test's network), and the build is redone with that profile. Measured on the EPYC 7702 workers
+# (2026-11-22, -23): x1.064 / x1.075 game speed, the same searches. Every Luminex commit, old or new, goes through the
+# same steps on such a machine, so a test's dev and base are always built alike; their binaries carry a -pgo suffix
+# (worker.py), so a cached plain build is never paired with a profiled one. A failed step fails the build (never a
+# silent plain one beside a profiled one). OPENBENCH_NO_PGO=1 turns it off.
+
+PGO_ENGINES = ('Luminex',)
+PGO_NODES   = 300000
+PGO_FENS    = [  # positions of Luminex's own games, middlegame to endgame
+    'r2n1rk1/ppq1ppbp/6p1/1PP2n2/Q1Pp3P/5B2/PB1NPP2/R3K2R w KQ - 1 15',
+    'r2qkb1r/1pp1pppp/p1n2n2/3p1b2/P2P4/2P2N2/1P2PPPP/RNBQKB1R w KQkq - 1 6',
+    'r3k2r/pp1nqp2/2pbpnpp/3p4/2PP4/N2QP3/PP1N1PPP/R1B2RK1 w kq - 4 12',
+    'r3k1nr/pp1n1pp1/1qp1b3/2b1p2p/2B5/P3PN2/1PQN1PPP/R1B1K2R b KQkq - 3 10',
+    'rnbqkb1r/p4ppp/2p1pn2/1p1p4/2P5/1P3NP1/P2PPPBP/RNBQK2R w KQkq - 0 6',
+    '3r1r2/2qbb2k/1pp1p2p/p1n1Ppp1/2PN1P2/4QBPP/P3P3/B1R2RK1 b - - 0 24',
+    'rnb1k2r/pp2bpp1/2pp1nqp/4p3/4P3/1BNP1Q2/PPP1NPPP/R1B1K2R b KQkq - 4 9',
+    'r1bqkb1r/p3pppp/n1p2n2/3p4/P7/2P2N2/1P1NPPPP/R1BQKB1R w KQkq - 0 8',
+    '8/2b1k3/p1p2p2/n1Pp1p1p/P2P3P/2RNrNP1/r4PK1/1R6 w - - 4 45',
+    '1k1r3r/1p3pp1/p2n4/3pN2p/P2PpP2/1Pq1P2P/6P1/R2Q1RK1 w - - 1 21',
+    'r4rk1/1ppn2bp/p3q1p1/P3pp2/4P3/2P1B3/1PQN1PPP/R4RK1 w - - 0 17',
+    '8/pp4k1/2p2np1/q2p3p/3P1QbP/2P2NP1/PP3P2/6K1 w - - 0 37',
+    '4r1k1/p5p1/7p/1bP1Bp2/5P2/8/6PP/4R1K1 b - - 0 39',
+    '8/1p3k2/4p1p1/3p4/p2B2PP/P4PK1/1P6/3b4 w - - 18 62',
+]
+
+def pgo_profdata_tool(engine, compiler):
+    """llvm-profdata for this clang (beside it, then llvm-profdata-<major>, then llvm-profdata on PATH), or None
+    when this build should not be profile-guided."""
+    if not IS_LINUX or engine not in PGO_ENGINES or not compiler or 'clang' not in compiler:
+        return None
+    if os.environ.get('OPENBENCH_NO_PGO') == '1':
+        return None
+    cc = shutil.which(compiler)
+    if not cc:
+        return None
+    candidates = [os.path.join(os.path.dirname(os.path.realpath(cc)), 'llvm-profdata')]
+    major = compiler.rsplit('-', 1)[-1]
+    if major.isdigit():
+        candidates.append(shutil.which('llvm-profdata-%s' % major))
+    candidates.append(shutil.which('llvm-profdata'))
+    for tool in candidates:
+        if tool and os.path.isfile(tool) and os.access(tool, os.X_OK):
+            return tool
+    return None
+
+def pgo_train(binary, net_path, profile_dir):
+    """The training workload, on the instrumented binary: the bench (OpenBench scales time controls by its speed),
+    then fixed-node searches with the network, one at a time (stdin stays open until each bestmove)."""
+    env = dict(os.environ, LLVM_PROFILE_FILE=os.path.join(profile_dir, '%p.profraw'))
+    subprocess.run([binary, 'bench'], env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                   timeout=900, check=True)
+    p = subprocess.Popen([binary], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+                         text=True, bufsize=1, env=env)
+    def send(line):
+        p.stdin.write(line + '\n')
+        p.stdin.flush()
+    def until(token):
+        for line in p.stdout:
+            if line.startswith(token):
+                return
+        raise RuntimeError('the engine stopped before "%s"' % token)
+    try:
+        send('uci'); until('uciok')
+        if net_path:
+            send('setoption name NNUEFile value %s' % os.path.abspath(net_path).replace('\\', '/'))
+        send('setoption name Threads value 1'); send('setoption name Hash value 16')
+        send('isready'); until('readyok')
+        for fen in PGO_FENS:
+            send('ucinewgame'); send('position fen %s' % fen); send('go nodes %d' % PGO_NODES); until('bestmove')
+        send('quit')
+        p.wait(timeout=120)
+    finally:
+        if p.poll() is None:
+            p.kill()
+
+def pgo_build(make_cmd, gen_cmd, make_path, net_path, profdata, work_dir):
+    """Instrumented build, training, merge, profiled build; returns the logs. Raises OpenBenchBuildFailedException."""
+    logs = []
+    def make(cmd, flags, build_dir):
+        env = dict(os.environ, CXXFLAGS=flags, CFLAGS=flags, LDFLAGS=flags)
+        process = subprocess.Popen(cmd + ['BUILD_DIR=%s' % build_dir], cwd=make_path, env=env,
+                                   stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+        out = process.communicate()[0].decode('utf-8', errors='replace')
+        logs.append(out)
+        if process.returncode:
+            raise OpenBenchBuildFailedException('Error during the PGO build (%s)' % build_dir, '\n'.join(logs))
+    print('  profile-guided: instrumented build, training, profiled build (llvm-profdata %s)' % profdata)
+    make(gen_cmd, '-fprofile-instr-generate', 'build-pgo-gen')
+    profile_dir = os.path.join(work_dir, 'pgo')
+    os.makedirs(profile_dir, exist_ok=True)
+    try:
+        pgo_train(os.path.join(make_path, gen_cmd[2][len('EXE='):]), net_path, profile_dir)
+    except Exception as error:
+        raise OpenBenchBuildFailedException('Error during PGO training: %s' % error, '\n'.join(logs))
+    raws = [os.path.join(profile_dir, f) for f in os.listdir(profile_dir) if f.endswith('.profraw')]
+    merged = os.path.join(profile_dir, 'luminex.profdata')
+    process = subprocess.run([profdata, 'merge', '-o', merged] + raws, stdout=subprocess.PIPE,
+                             stderr=subprocess.STDOUT)
+    logs.append(process.stdout.decode('utf-8', errors='replace'))
+    if process.returncode or not raws:
+        raise OpenBenchBuildFailedException('Error merging the PGO profile', '\n'.join(logs))
+    make(make_cmd, '-fprofile-instr-use=%s -Wno-profile-instr-unprofiled -Wno-profile-instr-out-of-date' % merged,
+         'build-pgo-use')
+    return '\n'.join(logs)
+
+
 def prepare_engine(engine, net_path, branch, source, make_path, out_path, private, compiler=None):
 
     # Check to see if we already have the binary
@@ -341,14 +450,21 @@ def prepare_engine(engine, net_path, branch, source, make_path, out_path, privat
         bin_path  = os.path.join(make_path, os.path.basename(out_path))
         make_cmd  = makefile_command(net_path, make_path, os.path.basename(out_path), compiler)
 
-        # Build the engine, which will produce a binary to bin_path, to be moved after
-        process     = subprocess.Popen(make_cmd, cwd=make_path, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
-        comp_output = process.communicate()[0].decode('utf-8')
+        # (Luminex fork) A profile-guided build where this machine can make one (see pgo_build)
+        profdata = pgo_profdata_tool(engine, compiler)
+        if profdata:
+            gen_cmd     = makefile_command(net_path, make_path, os.path.basename(out_path) + '-gen', compiler)
+            comp_output = pgo_build(make_cmd, gen_cmd, make_path, net_path, profdata, temp_dir)
 
-        # Verify that the compilation subprocess did not exit with errors
-        if process.returncode:
-            message = 'Error during compilation. The logs have been sent to the server'
-            raise OpenBenchBuildFailedException(message, comp_output)
+        else:
+            # Build the engine, which will produce a binary to bin_path, to be moved after
+            process     = subprocess.Popen(make_cmd, cwd=make_path, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+            comp_output = process.communicate()[0].decode('utf-8')
+
+            # Verify that the compilation subprocess did not exit with errors
+            if process.returncode:
+                message = 'Error during compilation. The logs have been sent to the server'
+                raise OpenBenchBuildFailedException(message, comp_output)
 
         # Move the binary to the proper out_path, account for Windows and cross-drive moves
         if check_for_engine_binary(bin_path):

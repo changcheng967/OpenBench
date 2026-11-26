@@ -1354,11 +1354,14 @@ def safe_download_engine(config, branch, net_path):
     source      = config.workload['test'][branch]['source']
     private     = config.workload['test'][branch]['private']
 
-    bin_name = utils.engine_binary_name(engine, commit_sha, net_path)
-    out_path = os.path.join('Engines', bin_name)
-
     make_path = config.workload['test'][branch]['build']['path']
     compiler  = config.compilers[engine][0]
+
+    # (Luminex fork) profile-guided binaries get their own names (utils.pgo_build)
+    bin_name = utils.engine_binary_name(engine, commit_sha, net_path)
+    if utils.pgo_profdata_tool(engine, compiler):
+        bin_name += '-pgo'
+    out_path = os.path.join('Engines', bin_name)
 
     try:
         return utils.prepare_engine(engine, net_path, branch_name, source, make_path, out_path, private, compiler)
@@ -1454,6 +1457,8 @@ def idle_build_engine(config):
         net_path = utils.download_network(config.server, config.username, config.password,
                                           engine, net_name, net_sha, os.path.join('Networks', net_sha))
         bin_name = utils.engine_binary_name(engine, sha, net_path)
+        if utils.pgo_profdata_tool(engine, config.compilers[engine][0]):
+            bin_name += '-pgo'   # (Luminex fork) profile-guided binaries get their own names
         out_path = os.path.join('Engines', bin_name)
         return utils.prepare_engine(engine, net_path, sha, source, build['path'],
                                     out_path, build.get('private', False),
