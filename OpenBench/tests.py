@@ -490,6 +490,19 @@ class GauntletTests(TestCase):
         self.assertEqual(Profile.objects.get(user=self.user).tests, 1)
         self.assertEqual(LogEvent.objects.filter(summary__startswith='CREATE').count(), 3)
 
+    def test_an_opponent_plays_its_default_network(self):
+
+        # Stockfish's OpenBench branch builds from a network the server holds
+        Network.objects.create(sha256='B1B2B3B4', name='halo.nnue', engine='Halogen', author='tester', default=True)
+        Network.objects.create(sha256='C1C2C3C4', name='old.nnue', engine='Halogen', author='tester', default=False)
+
+        self.create()
+        tests = { test.base_engine : test for test in Test.objects.all() }
+
+        self.assertEqual((tests['Halogen'].base_network, tests['Halogen'].base_netname), ('B1B2B3B4', 'halo.nnue'))
+        self.assertEqual((tests['Sirius'].base_network, tests['Sirius'].base_netname), ('', ''))
+        self.assertEqual(tests['Halogen'].dev_network, 'A9A8380F')
+
     def test_a_second_gauntlet_looks_up_no_opponent_again(self):
 
         self.create()

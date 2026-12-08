@@ -548,12 +548,16 @@ def create_new_gauntlet(request):
             test.dev_network       = request.POST['dev_network']
             test.dev_time_control  = OpenBench.utils.TimeControl.parse(request.POST['dev_time_control'])
 
-            # Opponents come with their own networks, and play at our time control
+            # Opponents come with their own networks, and play at our time control.
+            # One whose build takes its network from the server (Stockfish's
+            # OpenBench branch builds with EVALFILE) plays its default network
+            opponent_net           = Network.objects.filter(engine=config.name, default=True).first()
             test.base              = Engine.objects.create(name=build[1], source=build[0], sha=build[2], bench=build[3])
             test.base_repo         = config.source
             test.base_engine       = config.name
             test.base_options      = request.POST['base_options']
-            test.base_network      = ''
+            test.base_network      = opponent_net.sha256 if opponent_net else ''
+            test.base_netname      = opponent_net.name if opponent_net else ''
             test.base_time_control = test.dev_time_control
 
             test.workload_size     = int(request.POST['workload_size'])

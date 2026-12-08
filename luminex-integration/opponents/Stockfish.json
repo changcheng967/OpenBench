@@ -1,0 +1,29 @@
+{
+    "private": false,
+    "nps": 600000,
+    "source": "https://github.com/AndyGrant/Stockfish",
+    "build": {
+        "path": "src",
+        "compilers": [
+            "g++>=12",
+            "g++-14",
+            "g++-13"
+        ],
+        "cpuflags": [],
+        "systems": [
+            "Linux"
+        ]
+    },
+    "rated": {
+        "branch": "ob_19",
+        "sha": "f773dc8ba11c2dca2ef432405630d94adebdfb50",
+        "bench": 3932625,
+        "ratings": {
+            "CCRL Blitz": 3792,
+            "CCRL 40/15": 3629,
+            "CCI STC": 3649,
+            "CCI LTC": 3749,
+            "CCI VLTC": 3772
+        }
+    }
+}
