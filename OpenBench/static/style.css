@@ -49,8 +49,10 @@ body, html, main{
     padding-right: 1.5rem;
 }
 
+/* (Luminex fork) 1400px, not upstream's 1000px: our tests are named by commit hash, so a workload page's actions
+   header is a long unbreakable line; under 1000px it squeezed the configuration until every hash wrapped */
 #content {
-    max-width: calc(min(100%,1000px));
+    max-width: calc(min(100%,1400px));
     width: 100%;
     white-space: nowrap;
     display: inline-block;
