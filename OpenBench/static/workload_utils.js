@@ -18,8 +18,8 @@ function copy_text(text) {
 
 function copy_text_from_element(element_id, keep_url) {
 
-    var text = document.getElementById(element_id).innerHTML;
-    text = text.replace(/<br>/g, "\n");
+    // innerText, so the span markup used for colouring is not copied
+    var text = document.getElementById(element_id).innerText;
 
     if (keep_url)
         text += "\n" + window.location.href;
@@ -39,6 +39,9 @@ function populate_results(results) {
 
         // Highlight active rows
         if (result.active) tr.classList.add('active-highlight');
+
+        // Highlight machines that lost games on time, or crashed
+        if (result.timeloss > 0 || result.crashes > 0) tr.classList.add('result-bad');
 
         // Collapse the trinomial won/lost/drawn into the pentanomial tuple and
         // its pair count, mirroring the aggregate summary tables above

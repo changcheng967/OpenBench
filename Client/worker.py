@@ -71,6 +71,9 @@ from client import try_forever
 #     books step by whole rounds, so no opening is played twice.
 # 65: upstream's v54 merged in: the client reports the CPU's microarchitecture,
 #     which workloads can match with an isa/uarch regex.
+#     It also carries upstream's v55 table of AVX2 Intel microarchitectures
+#     (uarch_detector.py): names only, no change to the protocol, so the
+#     version stays and running workers need no restart.
 CLIENT_VERSION   = 65 # Client version to send to the Server
 TIMEOUT_HTTP     = 30 # Timeout in seconds for HTTP requests
 TIMEOUT_ERROR    = 60 # Timeout in seconds when any errors are thrown

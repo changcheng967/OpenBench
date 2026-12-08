@@ -8,6 +8,7 @@ body {
     --color1: #222222;
     --color2: #2D2D2D;
     --color3: #3B3B3B;
+    --color4: #282828;
 
     --color-font1: #DBDEE1;
     --color-font2: #949BA4;
@@ -305,11 +306,18 @@ body, html, main{
 /* Long StatBlock which we can copy */
 
 #content .long-statblock {
-    background-color: var(--color3);
-    color: var(--color-font2);
-    border-radius: 4px;
+    background-color: var(--color4);
+    color: var(--color-font1);
+    border: 1px solid var(--color3);
+    border-radius: 6px;
     padding: 0.50rem 0.75rem;
 }
+
+/* Stat block: coloured labels, white figures against grey supporting text */
+#content .sb-label { color: #8BBAD6; }
+#content .sb-value { color: var(--color-font1); }
+#content .sb-dim   { color: var(--color-font2); }
+#content .sb-unit  { color: #6D737A; }
 
 /* Test Views */
 
@@ -322,6 +330,55 @@ body, html, main{
     max-width: 0;
 }
 
+/* Name and tags share a flex row: the tags are pushed to the right edge, and
+   the row's natural width is name + gap + tags, so the column only grows when
+   a tag would otherwise overlap the name. */
+#content .name-line {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 1rem;
+}
+
+#content .name-line a {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+#content .test-flags {
+    white-space: nowrap;
+    margin-left: auto;
+}
+
+#content .test-flag {
+    font-weight: 600;
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+    font-size: 0.8em;
+}
+
+#content .test-flag + .test-flag {
+    margin-left: 0.55rem;
+}
+
+/* Colour groups the kind of fact: red = something went wrong, yellow = how the
+   test is run, orange = the sides are not equal, green = which chess is played. */
+#content .flag-crash { color: #C2575B; }
+#content .flag-smp   { color: #C9B45F; }
+#content .flag-odds  { color: #D89B58; }
+#content .flag-frc   { color: #6FB07F; }
+
+/* Author over engine in one cell. The stat block (two lines at 13px plus its
+   padding, ~35px) sets the row height, so the pair is sized to fit inside that:
+   two 13px lines and almost no vertical padding. */
+#content .test-list tr td.test-owner {
+    font-size: 13px;
+    line-height: 15px;
+    padding-top: 2px;
+    padding-bottom: 1px;
+}
+
 #content .test-list tr td.test-info div {
     max-height: 5.8em;
     overflow: hidden;
@@ -329,12 +386,33 @@ body, html, main{
     overflow-wrap: break-word;
 }
 
+/* Config and actions sit side by side in a row that never wraps, so the config
+   panel is only as wide as its contents and shrinks (wrapping its values)
+   rather than pushing the actions column below it. */
+#content .workload-container {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+}
+
+#content .workload-top {
+    display: flex;
+    flex: 0 0 100%;
+    align-items: flex-start;
+}
+
 #content #config {
-    float: left;
+    flex: 0 1 auto;
+    box-sizing: border-box;
+    min-width: 0;
+    background-color: var(--color4);
+    border: 1px solid var(--color3);
+    border-radius: 6px;
+    padding: 0.5rem 0.75rem;
 }
 
 #content #actions {
-    float: left;
+    flex: 0 0 auto;
 }
 
 #content #results {
@@ -343,11 +421,22 @@ body, html, main{
 }
 
 #content .test-config {
-    font-size: 1.0rem;
+    font-size: 0.9rem;
 }
 
 #content .test-config .td-label {
+    color: var(--color-font2);
+    white-space: nowrap;
+    width: 1%;
+    padding-right: 0.95rem;
+}
+
+#content .test-config td {
+    border-bottom: none;
     color: var(--color-font1);
+    vertical-align: top;
+    white-space: normal;
+    overflow-wrap: anywhere;
 }
 
 /* ??? */
@@ -416,6 +505,10 @@ td pre {
 
 #content .branch_name {
     font-style: italic;
+}
+
+#content .stripes tr.result-bad:not(.table-header) {
+    background-image: linear-gradient(rgba(194, 87, 91, 0.16), rgba(194, 87, 91, 0.16));
 }
 
 #content .active-highlight {
@@ -506,9 +599,15 @@ td pre {
     }
 
     /* Test Views */
-    .workload-container {
+    #content .workload-container {
         display: flex;
         flex-direction: column;
+        align-items: stretch;
+    }
+
+    #content .workload-top {
+        flex-direction: column;
+        align-items: stretch;
     }
 
     #content #actions {
@@ -529,12 +628,18 @@ td pre {
         grid-template-columns: auto auto minmax(0, 1fr) auto;
     }
 
-    #content .test-list tr td.test-author {
-        grid-column: 2;
+    /* The cell dissolves so author and engine are grid items as before */
+    #content .test-list tr td.test-owner {
+        display: contents;
     }
 
-    #content .test-list tr td.test-engine {
+    #content .test-list tr .owner-author,
+    #content .test-list tr .owner-engine {
         grid-column: 2;
+        padding: 4px 12px;
+    }
+
+    #content .test-list tr .owner-engine {
         order: 2;
     }
 
@@ -553,7 +658,7 @@ td pre {
         order: 2;
     }
 
-    #content .test-list tr td.datestamp ~ td.test-engine {
+    #content .test-list tr td.datestamp ~ td.test-owner .owner-engine {
         grid-column: 1;
     }
 
