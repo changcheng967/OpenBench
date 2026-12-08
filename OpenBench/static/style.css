@@ -48,10 +48,8 @@ body, html, main{
     padding-right: 1.5rem;
 }
 
-/* (Luminex fork) Every page uses the window's width. Upstream capped pages at 1000px (the index, search and
-   gauntlet pages lift the cap themselves), which left wide screens an empty band beside narrow tables. */
 #content {
-    max-width: 100%;
+    max-width: calc(min(100%,1000px));
     width: 100%;
     white-space: nowrap;
     display: inline-block;
@@ -342,36 +340,6 @@ body, html, main{
 #content #results {
     display: inline-block;
     width: inherit;
-}
-
-/* (Luminex fork) Test, tune and datagen pages on screens 768px and wider: the configuration takes the row's spare
-   width beside a fixed-width actions column, and the parameter, summary and result tables span the page. The floats
-   above sized both columns to their content. Narrower screens keep the column layout further down. */
-@media (min-width: 768px) {
-    .workload-container {
-        display: flex;
-        flex-wrap: wrap;
-        align-items: flex-start;
-        column-gap: 1.5rem;
-    }
-
-    #content .workload-container > #config {
-        flex: 1 1 32rem;
-        min-width: 0;
-    }
-
-    #content .workload-container > #actions {
-        flex: 0 0 22rem;
-        margin-left: 0;
-    }
-
-    .workload-container > .w-100 {
-        flex: 0 0 100%;
-    }
-
-    .workload-container > .w-100 table {
-        width: 100%;
-    }
 }
 
 #content .test-config {
