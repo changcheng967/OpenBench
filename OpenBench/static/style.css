@@ -417,6 +417,14 @@ body, html, main{
     flex: 0 0 auto;
 }
 
+/* (Luminex fork) Never narrower than 22rem on a desktop: a tune titled by an 8-character hash left the column at
+   ~215px, cramping its Info box and buttons. Phones keep the stacked layout. */
+@media (min-width: 768px) {
+    #content #actions {
+        min-width: 22rem;
+    }
+}
+
 #content #results {
     display: inline-block;
     width: inherit;
