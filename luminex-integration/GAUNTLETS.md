@@ -135,6 +135,24 @@ anchor a one-thread game on.
 Patricia plays for attacks by design, so its results may depend on the
 opponent more than most. Its 40 staging games were in line with its rating.
 
+Stockfish 19 joined on 2026-12-08, as the strongest anchor and the engine
+Luminex measures its search against:
+
+| engine | branch | bench | CCRL Blitz | CCRL 40/15 | CCI STC / LTC / VLTC |
+| --- | --- | ---: | ---: | ---: | --- |
+| Stockfish | ob_19 | 3932625 | 3792 | 3629 | 3649 / 3749 / 3772 |
+
+It builds from AndyGrant/Stockfish's `ob_19` branch: `sf_19` with OpenBench's
+changes to the Makefile (a bare `make` builds), the bench depth (14), the
+`MoveOverhead` option name and the UCI output, and the same play. That branch
+takes its network through EVALFILE, so the server holds Stockfish 19's
+network, `nn-1a298aa575a0.nnue` (1A298AA5), as engine Stockfish's default, and
+a gauntlet gives an opponent its default network. It was built and benched
+through the client's make command on mscope (g++ 11.4, bench 3932625) and
+played a short fastchess check there with the `NNUEFile` option the client
+adds, which it only warns about; it has not played Luminex on a staging copy.
+Its ratings were read on the same days as the others'.
+
 Built and benched in the same way, but not yet played: Astra 7.0 (3730),
 Caissa 2.0 (3748), Integral v8 (3751).
 
