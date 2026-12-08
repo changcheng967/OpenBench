@@ -444,6 +444,34 @@ register.filter('test_is_time_odds' , test_is_time_odds )
 register.filter('test_is_fischer'   , test_is_fischer   )
 
 
+## (Luminex fork) The LLR track: where an SPRT's LLR sits between its reject and accept bounds, in percent of the
+## span, clamped at the bounds. The test list draws it under each SPRT's stat block, the workload page in its verdict.
+
+@register.filter
+def llr_position(test):
+    span = test.upperllr - test.lowerllr
+    if not span:
+        return '50.0'
+    return '%.1f' % max(0.0, min(100.0, 100.0 * (test.currentllr - test.lowerllr) / span))
+
+@register.filter
+def verdict(test):
+    lower, elo, upper = OpenBench.stats.Elo(test.results())
+    if test.passed:         state = 'Passed'
+    elif test.failed:       state = 'Failed'
+    elif test.finished:     state = 'Stopped'
+    elif not test.approved: state = 'Pending'
+    else:                   state = 'Running'
+    return {
+        'state'    : state,
+        'elo'      : '%+.2f' % elo,
+        'error'    : '%.2f' % max(upper - elo, elo - lower),
+        'llr'      : '%.2f' % test.currentllr,
+        'lower'    : '%.2f' % test.lowerllr,
+        'upper'    : '%.2f' % test.upperllr,
+        'position' : llr_position(test),
+    }
+
 @register.filter
 def next(iterable, index):
     try: return iterable[int(index) + 1]

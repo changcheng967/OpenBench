@@ -12,11 +12,13 @@
         <link rel="stylesheet" href="{% static 'base.css' %}?{{ static_version }}">
         <link rel="stylesheet" href="{% static 'form.css' %}?{{ static_version }}">
         <link rel="stylesheet" href="{% static 'paging.css' %}?{{ static_version }}">
+        <!-- (Luminex fork) The theme: graphite surfaces, IBM Plex, the LLR track. Last, so it wins over the above -->
+        <link rel="stylesheet" href="{% static 'luminex.css' %}?{{ static_version }}">
 
         <link href='https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.2.0/css/all.min.css' rel='stylesheet'>
 
         <link rel="preconnect" href="https://fonts.gstatic.com">
-        <link href="https://fonts.googleapis.com/css2?family=Courier+Prime&display=swap" rel="stylesheet">
+        <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
 
         <title>{% block title %}OpenBench{% endblock %}</title>
 
@@ -112,6 +114,16 @@
             function toggle_sidebar() {
                 document.body.classList.toggle('sidebar-open')
             }
+
+            // (Luminex fork) Mark the sidebar link of the page being viewed
+            document.addEventListener('DOMContentLoaded', function() {
+                const here = window.location.pathname.replace(/\/+$/, '') || '/index';
+                document.querySelectorAll('#sidebar li a').forEach(a => {
+                    const path = a.getAttribute('href').replace(/\/+$/, '');
+                    if (path.startsWith('/') && path.length > 1 && (here === path || here.startsWith(path + '/')))
+                        a.classList.add('active');
+                });
+            });
         </script>
     </head>
 
@@ -165,22 +177,11 @@
 
             <hr>
 
+            <!-- (Luminex fork) Our bench runs Luminex alone: no Discord or engine list from upstream's own site -->
             <ul>
                 <li class="header">Support</li>
                 <li><a href="{{config.client_repo_url}}"><i class="fa-brands fa-github fa-fw"></i> OpenBench</a></li>
-                <li><a href="https://discord.gg/9MVg7fBTpM"><i class="fa-brands fa-discord fa-fw"></i> Discord</a></li>
             </ul>
-
-            <hr>
-
-            <ul>
-                <li class="header">Engines</li>
-                {% for engine in engines %}
-                    <li><a href="{{engine.source}}">{{engine.name}}</a></li>
-                {% endfor %}
-            </ul>
-
-            <hr>
 
         </div>
 

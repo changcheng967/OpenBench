@@ -163,6 +163,21 @@
             </div>
         {% endif %}
 
+        <!-- (Luminex fork) The verdict: state, Elo and the LLR track from the reject to the accept bound -->
+        {% if type == "TEST" and workload.test_mode == "SPRT" %}
+            {% with v=workload|verdict %}
+            <div class="verdict verdict-{{workload|testResultColour}}">
+                <div class="verdict-head">
+                    <span class="verdict-state">{{v.state}}</span>
+                    <span class="verdict-llr">LLR {{v.llr}}</span>
+                </div>
+                <div class="verdict-elo">{{v.elo}}<span class="verdict-error">± {{v.error}} Elo</span></div>
+                <span class="llr-track llr-track-large" style="--p: {{v.position}}%"><i></i></span>
+                <div class="verdict-bounds"><span>reject {{v.lower}}</span><span>accept {{v.upper}}</span></div>
+            </div>
+            {% endwith %}
+        {% endif %}
+
         <!-- Elo, (SPRT/LRR if SPRT, otherwise CONF), Games -->
         {% if type == "TEST" %}
             <pre class="long-statblock" id="long-statblock">{{workload|longStatBlockHTML}}</pre>

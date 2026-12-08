@@ -3,7 +3,7 @@
 {% include "OpenBench/Blocks/gauntletsummary.html" with gauntlet=test.gauntlet_summary %}
 {% else %}
 <td class="test-owner">
-    <div class="owner-author"><a href="/user/{{test.author}}">{{test.author|capfirst|slice:":6"}}</a></div>
+    <div class="owner-author"><a href="/user/{{test.author}}">{{test.author|capfirst}}</a></div>
     <div class="owner-engine">{{test.dev_engine}}</div>
 </td>
 <td class="test-name">
@@ -16,6 +16,6 @@
 <td class="test-tc">
     {{test.dev_time_control}}
 </td>
-<td class='statblock statblock-{{test|testResultColour}}'><strong>{{test|shortStatBlock|linebreaksbr}}</strong></td>
+<td class='statblock statblock-{{test|testResultColour}}'><strong>{{test|shortStatBlock|linebreaksbr}}</strong>{% if test.test_mode == "SPRT" %}<span class="llr-track" style="--p: {{test|llr_position}}%" title="LLR {{test.currentllr|floatformat:2}}, bounds {{test.lowerllr|floatformat:2}} and {{test.upperllr|floatformat:2}}"><i></i></span>{% endif %}</td>
 <td class="test-info"><div>{{test.info}}</div></td>
 {% endif %}
