@@ -53,7 +53,7 @@
                 {% endif %}
 
                 {% if show_engine %}<td><a href="/networks/{{network.engine}}/">{{network.engine}}</a></td>{% endif %}
-                {% if show_author %}<td>{{network.author|capfirst}}</td>{% endif %}
+                {% if show_author %}<td>{{network.author}}</td>{% endif %}
                 <td><a href="/networks/{{network.engine}}/DOWNLOAD/{{network.sha256}}">{{network.name}}</a></td>
                 <td>{{network.sha256}}</td>
                 <td class="network-added" title="{{network.created|date:'Y-m-d H:i'}} UTC">{{network.created|date:'M j'}}</td>

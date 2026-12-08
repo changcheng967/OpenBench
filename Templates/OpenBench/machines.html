@@ -54,7 +54,7 @@
         {% for machine in machines %}
             <tr>
                 <td class="numeric"><a href="/machines/{{machine.id}}/">{{machine.id}}</a></td>
-                <td>{{machine.user.username|capfirst}}</td>
+                <td>{{machine.user.username}}</td>
                 <td>{{machine.info.machine_name}}</td>
                 <td>{% if machine|machine_status %}<span class="status status-online">Online</span>{% else %}<span class="status status-offline">Offline</span>{% endif %}</td>
                 <td>{{machine.info.os_name}}</td>

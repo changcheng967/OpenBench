@@ -3,7 +3,7 @@
 {% include "OpenBench/Blocks/gauntletsummary.html" with gauntlet=test.gauntlet_summary %}
 {% else %}
 <td class="test-owner">
-    <div class="owner-author"><a href="/user/{{test.author}}">{{test.author|capfirst}}</a></div>
+    <div class="owner-author"><a href="/user/{{test.author}}">{{test.author}}</a></div>
     <div class="owner-engine">{{test.dev_engine}}</div>
 </td>
 <td class="test-name">
