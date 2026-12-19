@@ -1,0 +1,31 @@
+{
+    "private": false,
+    "nps": 835000,
+    "source": "https://github.com/KierenP/Halogen",
+    "build": {
+        "path": "src",
+        "compilers": [
+            "g++>=12",
+            "g++-14",
+            "g++-13"
+        ],
+        "cpuflags": [
+            "AVX2"
+        ],
+        "systems": [
+            "Linux"
+        ]
+    },
+    "rated": {
+        "branch": "v16",
+        "sha": "fa6d24a5423a20b4530723cd0f6f76d4da0581d8",
+        "bench": 4323379,
+        "ratings": {
+            "CCRL Blitz": 3723,
+            "CCRL 40/15": 3592,
+            "CCI STC": 3291,
+            "CCI LTC": 3526,
+            "CCI VLTC": 3571
+        }
+    }
+}

@@ -1,0 +1,31 @@
+{
+    "private": false,
+    "nps": 733000,
+    "source": "https://github.com/h1me01/Astra",
+    "build": {
+        "path": "",
+        "compilers": [
+            "g++>=13",
+            "g++-14",
+            "g++-13"
+        ],
+        "cpuflags": [
+            "AVX2"
+        ],
+        "systems": [
+            "Linux"
+        ]
+    },
+    "rated": {
+        "branch": "7.0",
+        "sha": "b14a63287c71d7a55fb5559dd8bed37b0341924b",
+        "bench": 2517862,
+        "ratings": {
+            "CCRL Blitz": 3731,
+            "CCRL 40/15": 3593,
+            "CCI STC": 3326,
+            "CCI LTC": 3540,
+            "CCI VLTC": 3599
+        }
+    }
+}

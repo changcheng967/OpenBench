@@ -23,11 +23,11 @@
         "sha": "8ae895a6151695be4a50d4fb65b0c131659c513a",
         "bench": 2811728,
         "ratings": {
-            "CCRL Blitz": 3737,
+            "CCRL Blitz": 3742,
             "CCRL 40/15": 3601,
-            "CCI STC": 3465,
-            "CCI LTC": 3688,
-            "CCI VLTC": 3721
+            "CCI STC": 3353,
+            "CCI LTC": 3571,
+            "CCI VLTC": 3606
         }
     }
 }

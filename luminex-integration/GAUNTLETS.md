@@ -68,8 +68,8 @@ the build settings:
 | field | meaning |
 | --- | --- |
 | `rated_branch` | the tag, branch or commit that the ratings belong to |
-| `rated_sha` | the commit it resolved to; looked up on Github when first played, then kept |
-| `rated_bench` | the bench of that build; read from the commit message if left at 0 |
+| `rated_sha` | the commit it resolved to, looked up on Github when first played, then kept |
+| `rated_bench` | the bench of that build, read from the commit message if left at 0 |
 | `ratings` | `{ "CCRL Blitz" : 3417, "CCRL 40/15" : 3373 }`, one rating per list |
 
 They can be edited under Manage, Engines, and none of them is part of the
@@ -81,8 +81,8 @@ An opponent has to be buildable by the client as it is:
 
 - `make -j EXE=<name> CXX=<compiler>` (or `CC=` for a C engine), run in the
   build path, must build the engine as its default target and leave the binary
-  there under that name. The workers have gcc and g++ 14 and make, nothing
-  else: no clang, no Rust, no Go.
+  there under that name. The workers build opponents with gcc and g++ 16.2
+  and make, and have no Rust or Go.
 - The network must come with the build: committed in the repository, or
   downloaded by the Makefile. The source is Github's archive of a commit, so
   git submodules and LFS files are not in it, and `git` commands fail.
@@ -105,56 +105,78 @@ on a staging copy before relying on it.
 
 ### The opponents in this repository
 
-Twelve engines, each at the exact version the lists rate. Every one was built
-and benched on a Xeon 8269CY with gcc 16.2 through the client's own build and
-bench functions, its bench equals the one its author gives for the tag, and it
-played 40 or more games against Luminex on a staging copy of the server
-without a crash, a time loss or an illegal move. The workers have gcc 14.2,
-which was not available for the check.
+Seventeen engines, each at the exact version the lists rate. From gauntlet 12
+on, a gauntlet plays these twelve:
 
 | engine | tag | bench | CCRL Blitz | CCRL 40/15 | CCI STC / LTC / VLTC |
 | --- | --- | ---: | ---: | ---: | --- |
-| Stash | v37.0 | 4646465 | 3417 | 3373 | |
-| Smallbrain | 7.0.0 | 3734449 | 3454 | 3382 | |
-| Rice | 8.0.0 | 6151992 | 3530 | 3432 | |
-| Patricia | 5 | 3296690 | 3539 | 3459 | |
-| Elixir | v3.0 | 3614368 | 3567 | 3496 | |
-| Altair | v7.0.0 | 8687679 | 3579 | 3474 | 3170 / 3432 / 3478 |
-| Renegade | v1.3.0 | 5112160 | 3694 | | |
-| Quanticade | Cronus-3.0 | 3187919 | 3716 | 3588 | 3332 / 3645 / 3695 |
-| Clover | v9.1 | 5182021 | 3726 | 3585 | 3453 / 3663 / 3706 |
-| Berserk | 14 | 2811728 | 3737 | 3601 | 3465 / 3688 / 3721 |
-| Obsidian | v16.0 | 3125283 | 3746 | 3605 | 3492 / 3707 / 3737 |
-| PlentyChess | b-v8.0.0 | 3939470 | 3773 | 3617 | 3509 / 3726 / 3746 |
+| Altair | v7.0.0 | 8687679 | 3579 | 3473 | 3058 / 3322 / 3362 |
+| Renegade | v1.3.0 | 5112160 | 3695 | | |
+| Horsie | v1.1 | 4771861 | 3710 | 3578 | 3282 / 3517 / 3561 |
+| Quanticade | Cronus-3.0 | 3187919 | 3718 | 3587 | 3225 / 3522 / 3571 |
+| Halogen | v16 | 4323379 | 3723 | 3592 | 3291 / 3526 / 3571 |
+| Clover | v9.1 | 5182021 | 3727 | 3584 | 3333 / 3548 / 3594 |
+| Astra | 7.0 | 2517862 | 3731 | 3593 | 3326 / 3540 / 3599 |
+| Berserk | 14 | 2811728 | 3742 | 3601 | 3353 / 3571 / 3606 |
+| Obsidian | v16.0 | 3125283 | 3749 | 3604 | 3380 / 3587 / 3621 |
+| Caissa | 2.0 | 6202576 | 3750 | 3598 | 3399 / 3575 / 3609 |
+| PlentyChess | b-v8.0.0 | 3939470 | 3773 | 3617 | 3402 / 3607 / 3630 |
+| Stockfish | ob_19 | 3932625 | 3792 | 3628 | 3537 / 3644 / 3656 |
 
-The ratings are the single-CPU entries of the lists as computed on 2026-11-07
-(CCRL) and generated on 2026-11-12 (CCI, hardware class E1). The front pages of
-CCRL show the 4-CPU or 8-CPU entry of many engines, which is not the one to
-anchor a one-thread game on.
+Gauntlets 2 to 11 played Smallbrain, Rice, Patricia and Elixir where these
+play Horsie, Halogen, Astra and Caissa, and gauntlets 2 and 3 played Stash as
+well. Luminex had come to score far above them (gauntlet 9 put it 194 to 325
+Elo ahead of each), so their games said little, and none of the four has a CCI
+rating. They stay on the server, so the pages of those gauntlets can still be
+fitted:
+
+| engine | tag | bench | CCRL Blitz | CCRL 40/15 |
+| --- | --- | ---: | ---: | ---: |
+| Stash | v37.0 | 4646465 | 3417 | 3373 |
+| Smallbrain | 7.0.0 | 3734449 | 3456 | 3381 |
+| Rice | 8.0.0 | 6151992 | 3531 | 3430 |
+| Patricia | 5 | 3296690 | 3541 | 3459 |
+| Elixir | v3.0 | 3614368 | 3568 | 3496 |
+
+Altair stays as the twelfth because the two other candidates, Raphael 4.2.0
+and Integral v8, do not build as they are (see below).
+
+The ratings are the single-CPU entries of the lists, read on 2026-12-18: CCRL
+Blitz as computed on 2026-12-12, CCRL 40/15 as computed on 2026-12-18, and
+CCI's engine files as generated on 2026-12-18 (hardware class E1). Stash's are
+from 2026-11-07. The front pages of CCRL show the 4-CPU or 8-CPU entry of many
+engines, which is not the one to anchor a one-thread game on. A page fits its
+gauntlet with the ratings stored when it is shown, so this refresh moved the
+figures of earlier gauntlets too: CCRL's by a point or two, and CCI's down by
+about 110, since CCI had anchored its list anew in the meantime.
+
+The twelve engines of the first gauntlets, Stash to PlentyChess, were built
+and benched on a Xeon 8269CY with gcc 16.2 through the client's own build and
+bench functions, each bench equal to the one its author gives for the tag, and
+each played 40 or more games against Luminex on a staging copy of the server
+without a crash, a time loss or an illegal move. Halogen, Horsie, Astra and
+Caissa were checked on 2026-12-19 on the same kind of machine: built from
+Github's archive of the release commit with `make -j EXE=<name> CXX=g++` and
+g++ 16.2, each bench equal to its release's, then 40 games each against
+Luminex in fastchess at 10+0.1, all without a crash, a time loss or an illegal
+move.
 
 Patricia plays for attacks by design, so its results may depend on the
 opponent more than most. Its 40 staging games were in line with its rating.
 
 Stockfish 19 joined on 2026-12-08, as the strongest anchor and the engine
-Luminex measures its search against:
-
-| engine | branch | bench | CCRL Blitz | CCRL 40/15 | CCI STC / LTC / VLTC |
-| --- | --- | ---: | ---: | ---: | --- |
-| Stockfish | ob_19 | 3932625 | 3792 | 3629 | 3649 / 3749 / 3772 |
-
-It builds from AndyGrant/Stockfish's `ob_19` branch: `sf_19` with OpenBench's
-changes to the Makefile (a bare `make` builds), the bench depth (14), the
-`MoveOverhead` option name and the UCI output, and the same play. That branch
+Luminex measures its search against. It builds from AndyGrant/Stockfish's
+`ob_19` branch: `sf_19` with OpenBench's changes to the Makefile (a bare
+`make` builds), the bench depth (14), the `MoveOverhead` option name and the
+UCI output, and the same play. That branch
 takes its network through EVALFILE, so the server holds Stockfish 19's
 network, `nn-1a298aa575a0.nnue` (1A298AA5), as engine Stockfish's default, and
 a gauntlet gives an opponent its default network. It was built and benched
 through the client's make command on mscope (g++ 11.4, bench 3932625) and
 played a short fastchess check there with the `NNUEFile` option the client
-adds, which it only warns about; it has not played Luminex on a staging copy.
+adds, which it only warns about. It never played Luminex on a staging copy
+and went straight into gauntlet 10.
 Its ratings were read on the same days as the others'.
-
-Built and benched in the same way, but not yet played: Astra 7.0 (3730),
-Caissa 2.0 (3748), Integral v8 (3751).
 
 Tried, and not usable as they are:
 
@@ -167,9 +189,9 @@ Tried, and not usable as they are:
 | Koivisto 9.0 | its network is a git submodule, which a source archive lacks |
 | Seer 2.8.0, RubiChess 20240817 | the network has to be handed to the build as EVALFILE |
 | Ethereal 14.25 | no tag, and its network is not public |
-| Tucano 12.00 | the network is a separate file read at run time; no usable `bench` |
-| Halogen 16 | uses AVX-512 VBMI2, which the test machine lacks; untested, may build on the workers |
+| Tucano 12.00 | the network is a separate file read at run time, and there is no usable `bench` |
 | BlackCore 6.0, Raphael 4.2.0 | do not compile with gcc 16 (a standard header is not included) |
+| Integral v8 | builds its one C file, Fathom's probing code, with make's `CC`, which the client does not set, so under link-time optimization the objects of two compilers meet. On the test machine, where CC was clang, the link failed. Untested on the workers |
 
 Between 3580 and 3690 on CCRL Blitz nothing usable was found, as the engines
 there (Koivisto, Seer, RubiChess, Ethereal) all need their network handed in.
@@ -259,7 +281,7 @@ the time control is to the list's own, the less the two differ: CCI's STC is
 ## Deploying
 
 The feature adds migration `0018_gauntlet` (two tables, and four columns on
-`EngineConfig`; the tests table is not altered) and bumps the static version.
+`EngineConfig`, and the tests table is not altered) and bumps the static version.
 On the server: back up `db.sqlite3`, install the committed files, then
 `manage.py migrate`, `manage.py collectstatic --noinput`, and restart.
 

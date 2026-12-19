@@ -1,0 +1,31 @@
+{
+    "private": false,
+    "nps": 842000,
+    "source": "https://github.com/Witek902/Caissa",
+    "build": {
+        "path": "src",
+        "compilers": [
+            "g++>=12",
+            "g++-14",
+            "g++-13"
+        ],
+        "cpuflags": [
+            "AVX2"
+        ],
+        "systems": [
+            "Linux"
+        ]
+    },
+    "rated": {
+        "branch": "2.0",
+        "sha": "bb725799e9b19ebdaa0d584f5433fc1c3019e349",
+        "bench": 6202576,
+        "ratings": {
+            "CCRL Blitz": 3750,
+            "CCRL 40/15": 3598,
+            "CCI STC": 3399,
+            "CCI LTC": 3575,
+            "CCI VLTC": 3609
+        }
+    }
+}
