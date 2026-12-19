@@ -127,8 +127,8 @@ Gauntlets 2 to 11 played Smallbrain, Rice, Patricia and Elixir where these
 play Horsie, Halogen, Astra and Caissa, and gauntlets 2 and 3 played Stash as
 well. Luminex had come to score far above them (gauntlet 9 put it 194 to 325
 Elo ahead of each), so their games said little, and none of the four has a CCI
-rating. They stay on the server, so the pages of those gauntlets can still be
-fitted:
+rating. Their files stay here, and the four stay on the server, where Stash
+has no row any more:
 
 | engine | tag | bench | CCRL Blitz | CCRL 40/15 |
 | --- | --- | ---: | ---: | ---: |
@@ -145,10 +145,14 @@ The ratings are the single-CPU entries of the lists, read on 2026-12-18: CCRL
 Blitz as computed on 2026-12-12, CCRL 40/15 as computed on 2026-12-18, and
 CCI's engine files as generated on 2026-12-18 (hardware class E1). Stash's are
 from 2026-11-07. The front pages of CCRL show the 4-CPU or 8-CPU entry of many
-engines, which is not the one to anchor a one-thread game on. A page fits its
-gauntlet with the ratings stored when it is shown, so this refresh moved the
-figures of earlier gauntlets too: CCRL's by a point or two, and CCI's down by
-about 110, since CCI had anchored its list anew in the meantime.
+engines, which is not the one to anchor a one-thread game on.
+
+A gauntlet keeps a copy of its opponents' ratings from the day it was created
+and fits its page to that copy, so refreshing the ratings here leaves earlier
+gauntlets as they were. Comparing a gauntlet from before 2026-12-19 with a
+later one, mind that CCI anchored its list anew in between: the same engines
+now read about 110 points lower there, while CCRL's ratings moved by a point
+or two.
 
 The twelve engines of the first gauntlets, Stash to PlentyChess, were built
 and benched on a Xeon 8269CY with gcc 16.2 through the client's own build and
