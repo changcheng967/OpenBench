@@ -74,7 +74,9 @@ from client import try_forever
 #     It also carries upstream's v55 table of AVX2 Intel microarchitectures
 #     (uarch_detector.py): names only, no change to the protocol, so the
 #     version stays and running workers need no restart.
-CLIENT_VERSION   = 65 # Client version to send to the Server
+# 66: NNUEFile goes only to an engine that lists the option in its reply to
+#     "uci" (Stockfish's ob_19 takes its network through EVALFILE).
+CLIENT_VERSION   = 66 # Client version to send to the Server
 TIMEOUT_HTTP     = 30 # Timeout in seconds for HTTP requests
 TIMEOUT_ERROR    = 60 # Timeout in seconds when any errors are thrown
 TIMEOUT_WORKLOAD = 60 # Timeout in seconds between workload requests
@@ -622,6 +624,25 @@ class MatchRunner:
         return '-openings file=Books/%s format=%s order=random start=%d -srand %d' % (
             book_name, book_suffix, start, config.workload['test']['book_seed'])
 
+    # (Luminex fork) The option names that an engine binary lists in its reply
+    # to "uci", read once per binary, or None when the reply cannot be read
+    _declared = {}
+
+    @staticmethod
+    def declared_options(binary):
+
+        if binary not in MatchRunner._declared:
+            try:
+                path  = os.path.abspath(binary)
+                reply = subprocess.run([path], input='uci\nquit\n', capture_output=True, text=True,
+                                       errors='replace', timeout=60, cwd=os.path.dirname(path)).stdout
+                names = set(re.findall(r'^option name (.+?) type ', reply, re.M))
+                MatchRunner._declared[binary] = names if 'uciok' in reply else None
+            except Exception:
+                MatchRunner._declared[binary] = None
+
+        return MatchRunner._declared[binary]
+
     @staticmethod
     def engine_settings(config, command, branch, scale_factor, runner_idx):
 
@@ -658,10 +679,17 @@ class MatchRunner:
         # the catch-all branch at src/uci.cpp:435 and is silently ignored, so an
         # EvalFile= here produces tests where no net is ever loaded and every
         # evaluation is the HCE fallback — wrong results, no error anywhere.
+        #
+        # An engine that takes its network at build time instead, such as
+        # Stockfish's ob_19 through EVALFILE, has no NNUEFile option, and the
+        # match runner warned about it on every game. So the option goes only to
+        # an engine that lists it, or to one whose option list cannot be read.
         net_sha = config.workload['test'][branch].get('network') or ''
         if net_sha and 'NNUEFile=' not in options:
-            net_abs = os.path.abspath(os.path.join('Networks', net_sha)).replace('\\', '/')
-            options += ' NNUEFile=%s' % (net_abs)
+            declared = MatchRunner.declared_options(os.path.join('Engines', command))
+            if declared is None or 'NNUEFile' in declared:
+                net_abs = os.path.abspath(os.path.join('Networks', net_sha)).replace('\\', '/')
+                options += ' NNUEFile=%s' % (net_abs)
 
         # Add any of the custom SPSA settings
         if config.workload['test']['type'] == 'SPSA':
