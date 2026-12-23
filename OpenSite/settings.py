@@ -137,6 +137,12 @@ DATABASES = {
     'default': {
         'ENGINE': 'django.db.backends.sqlite3',
         'NAME': os.path.join(BASE_DIR, 'db.sqlite3'),
+
+        # (Luminex fork) A transaction takes the write lock when it begins, and
+        # waits for it. By default it reads first and asks for the lock at its
+        # first write, which SQLite refuses at once when another Worker has
+        # written in between: the Worker's results then met "database is locked"
+        'OPTIONS': { 'transaction_mode': 'IMMEDIATE', 'timeout': 20 },
     }
 }
 
