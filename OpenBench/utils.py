@@ -41,6 +41,7 @@ from OpenSite.settings import MEDIA_ROOT, PROJECT_PATH
 
 from OpenBench.config import OPENBENCH_CONFIG, PRESET_TYPES, verify_engine_presets
 from OpenBench.models import *
+from OpenBench.spsa_utils import spsa_log
 from OpenBench.stats import TrinomialSPRT, PentanomialSPRT
 
 import OpenBench.views
@@ -676,5 +677,8 @@ def update_test(request, machine):
         Machine.objects.filter(id=machine_id).update(
             updated=timezone.now()
         )
+
+    if test.test_mode == 'SPSA':
+        spsa_log(test_id, { 'result' : result_id, 'games' : games, 'delta' : raw_spsa_delta })
 
     return [{}, { 'stop' : True }][test.finished]

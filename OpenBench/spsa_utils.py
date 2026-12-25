@@ -18,9 +18,50 @@
 #                                                                             #
 # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # # #
 
+import json
+import os
+import time
+
 import numpy as np
 
+from OpenSite.settings import MEDIA_ROOT
+
 from OpenBench.models import SPSARun, SPSAParameter
+
+# A file for each Tune, with a JSON line for each Workload handed out and for each
+# report that comes back. A Parameter's value only keeps the sum of its flips times
+# the results, where the other Parameters' effects are noise. With the flips of each
+# set on record, all Parameters can be fitted at once afterwards
+SPSA_LOG_DIR = os.path.join(MEDIA_ROOT, 'SPSA')
+
+def spsa_log(test_id, record):
+
+    # A record and no more: whatever goes wrong here must keep no Machine from its
+    # Workload and no result from being counted
+    try:
+        os.makedirs(SPSA_LOG_DIR, exist_ok=True)
+        record = { 'time' : int(time.time()), **record }
+        line   = json.dumps(record, separators=(',', ':')) + '\n'
+        fd     = os.open(os.path.join(SPSA_LOG_DIR, '%d.jsonl' % (test_id)), os.O_WRONLY | os.O_CREAT | os.O_APPEND, 0o644)
+        try: os.write(fd, line.encode())
+        finally: os.close(fd)
+    except Exception:
+        pass
+
+def spsa_log_assignment(test_id, result_id, assignment):
+
+    # Each set's flips as one hexadecimal number, the first Parameter in the highest
+    # bit, and what a won game adds to each Parameter
+    try:
+        params = sorted(assignment.values(), key=lambda param: param['index'])
+        bits   = [''.join('1' if param['flip'][k] > 0 else '0' for param in params) for k in range(len(params[0]['flip']))]
+        spsa_log(test_id, {
+            'result' : result_id,
+            'sets'   : ['%x' % (int(b, 2)) for b in bits],
+            'steps'  : ['%.7g' % (param['r'] * param['c']) for param in params],
+        })
+    except Exception:
+        pass
 
 def spsa_original_input(workload):
 

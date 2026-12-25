@@ -32,7 +32,7 @@ import OpenBench.utils
 
 from OpenBench.config import OPENBENCH_CONFIG
 from OpenBench.models import Book, EngineConfig, Result, Test
-from OpenBench.spsa_utils import spsa_workload_assignment_dict
+from OpenBench.spsa_utils import spsa_log_assignment, spsa_workload_assignment_dict
 
 from django.db import transaction
 
@@ -292,6 +292,9 @@ def workload_to_dictionary(test, result, machine):
     workload['distribution']   = game_distribution(test, machine)
     workload['spsa']           = spsa_workload_assignment_dict(test, workload['distribution']['runner-count'])
     workload['reporting_type'] = test.spsa_run.reporting_type if test.test_mode == 'SPSA' else ''
+
+    if test.test_mode == 'SPSA':
+        spsa_log_assignment(test.id, result.id, workload['spsa'])
 
     with transaction.atomic():
 
