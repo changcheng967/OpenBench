@@ -36,6 +36,10 @@ from OpenBench.spsa_utils import spsa_workload_assignment_dict
 
 from django.db import transaction
 
+# How many parameter sets a tune with the MULTIPLE distribution gives to each
+# pair of cores in one workload
+SPSA_SETS_IN_A_ROW = 4
+
 def get_workload(request, machine):
 
     # Select a workload from the possible ones, if we can
@@ -356,8 +360,14 @@ def game_distribution(test, machine):
     no_reverse = test.test_mode == 'DATAGEN' and not test.play_reverses
     rounds     = test.workload_size * (1 if is_multiple_spsa else max_concurrency) * (2 if no_reverse else 1)
 
+    # A machine ends a workload when its slowest runner does, and stands partly
+    # idle until then. With as many parameter sets as run at once that was a
+    # third of a tune's time, so it gets more of them and plays them in a row
+    runners_at_once = spsa_count if is_multiple_spsa else worker_sockets
+
     return {
-        'runner-count'      : spsa_count if is_multiple_spsa else worker_sockets,
+        'runner-count'      : runners_at_once * (SPSA_SETS_IN_A_ROW if is_multiple_spsa else 1),
+        'runners-at-once'   : runners_at_once,
         'concurrency-per'   : 2 if is_multiple_spsa else max_concurrency,
         'rounds-per-runner' : rounds,
     }

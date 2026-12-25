@@ -76,7 +76,10 @@ from client import try_forever
 #     version stays and running workers need no restart.
 # 66: NNUEFile goes only to an engine that lists the option in its reply to
 #     "uci" (Stockfish's ob_19 takes its network through EVALFILE).
-CLIENT_VERSION   = 66 # Client version to send to the Server
+# 67: a tune's workload holds more parameter sets than run at once. They start
+#     one after the other, so that a machine waits for its slowest game once a
+#     workload and not after each set, and a workload ends without a wait.
+CLIENT_VERSION   = 67 # Client version to send to the Server
 TIMEOUT_HTTP     = 30 # Timeout in seconds for HTTP requests
 TIMEOUT_ERROR    = 60 # Timeout in seconds when any errors are thrown
 TIMEOUT_WORKLOAD = 60 # Timeout in seconds between workload requests
@@ -844,9 +847,10 @@ class ResultsReporter(object):
         self.bulk = self.config.workload['test']['type'] == 'SPSA'
         self.bulk = self.bulk and self.config.workload['reporting_type'] == 'BULK'
 
-        # Block up-to 5 seconds to get a new result
+        # Block for half a second to get a new result. Twice this passes with
+        # every core idle at the end of each workload, so it must be short
         def get_next_result():
-            try: return self.results_queue.get(timeout=5)
+            try: return self.results_queue.get(timeout=0.5)
             except queue.Empty: return False
 
         # Collect results until all Tasks are done
@@ -908,9 +912,9 @@ class ResultsReporter(object):
             print ('[Note] Failed to upload results to server...')
             self.last_report = time.time()
 
-    def send_errors(self, timestamp, runner_cnt):
+    def send_errors(self, timestamp, runners):
 
-        for x in range(runner_cnt):
+        for x in runners:
 
             # Reuse logic that was given to match runner to decide the PGN name
             fname = MatchRunner.pgn_name(self.config, timestamp, x)
@@ -1310,18 +1314,20 @@ def complete_workload(config):
     # Scale time control based on the Engine's local NPS
     scale_factor = determine_scale_factor(config, dev_name, base_name)
 
-    # Server knows how many copies of the match runner we should run
+    # Server knows how many copies of the match runner we should run, and how
+    # many of them at once. The others wait for one to finish
     runner_cnt      = config.workload['distribution']['runner-count']
+    runners_at_once = config.workload['distribution']['runners-at-once']
     concurrency_per = config.workload['distribution']['concurrency-per']
     rounds_per      = config.workload['distribution']['rounds-per-runner']
 
     print () # Record this information
-    print ('%d match runner copies' % (runner_cnt))
+    print ('%d match runner copies, %d at once' % (runner_cnt, runners_at_once))
     print ('%d concurrent games per copy' % (concurrency_per))
     print ('%d total rounds per match runner copy\n' % (rounds_per))
 
     # Launch and manage all of the match runner workers
-    with ThreadPoolExecutor(max_workers=runner_cnt) as executor:
+    with ThreadPoolExecutor(max_workers=runners_at_once) as executor:
 
         timestamp  = time.time()
         results    = multiprocessing.Queue()
@@ -1336,7 +1342,13 @@ def complete_workload(config):
         try:
             rr = ResultsReporter(config, tasks, results, abort_flag)
             rr.process_until_finished()
-            rr.send_errors(timestamp, runner_cnt)
+
+            # Runners that had not had their turn when the server stopped the
+            # workload have left no PGN
+            runners = [x for x in range(runner_cnt) if not abort_flag.is_set()
+                or os.path.isfile(MatchRunner.pgn_name(config, timestamp, x))]
+
+            rr.send_errors(timestamp, runners)
             MatchRunner.kill_everything(dev_name, base_name)
 
         # Kill everything during an Exception, but print it
@@ -1345,7 +1357,7 @@ def complete_workload(config):
             MatchRunner.kill_everything(dev_name, base_name)
             raise
 
-        pgn_files = [MatchRunner.pgn_name(config, timestamp, x) for x in range(runner_cnt)]
+        pgn_files = [MatchRunner.pgn_name(config, timestamp, x) for x in runners]
 
         # Submit NPS stats
         if config.workload['test']['type'] in ('SPRT', 'GAMES'):
@@ -1563,6 +1575,10 @@ def build_runner_command(config, dev_cmd, base_cmd, scale_factor, timestamp, run
     return MatchRunner.executable(config) + flags
 
 def run_and_parse_runner(config, command, runner_idx, results_queue, abort_flag):
+
+    # One that waited for its turn must not start once the workload was stopped
+    if abort_flag.is_set():
+        return
 
     print('\n[#%d] Launching match runner...\n%s\n' % (runner_idx, command))
     runner = Popen(shlex.split(command), stdout=PIPE)
